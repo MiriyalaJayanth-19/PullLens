@@ -1,0 +1,22 @@
+<!-- PullLens Extension Icon (SVG source) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366f1"/>
+      <stop offset="100%" style="stop-color:#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <!-- Brain/lens icon -->
+  <circle cx="64" cy="60" r="28" fill="none" stroke="white" stroke-width="6" opacity="0.9"/>
+  <circle cx="64" cy="60" r="12" fill="white" opacity="0.9"/>
+  <!-- Lens shine -->
+  <circle cx="56" cy="52" r="5" fill="white" opacity="0.5"/>
+  <!-- Search handle -->
+  <line x1="84" y1="80" x2="96" y2="92" stroke="white" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+  <!-- AI sparkle dots -->
+  <circle cx="36" cy="36" r="4" fill="white" opacity="0.7"/>
+  <circle cx="92" cy="36" r="3" fill="white" opacity="0.5"/>
+  <circle cx="36" cy="92" r="3" fill="white" opacity="0.5"/>
+</svg>
