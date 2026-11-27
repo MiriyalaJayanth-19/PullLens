@@ -22,7 +22,7 @@ A production-ready Chrome Extension (Manifest V3) that injects an AI-powered cod
 | OpenAI | GPT-4o, GPT-4o mini, o3-mini |
 | Anthropic | Claude 3.5 Sonnet, Haiku, Opus |
 | Google Gemini | Gemini 1.5 Pro, Flash, 2.0 Flash |
-| Groq | Llama 3.1 70B, 8B, Mixtral |
+| Groq | Llama 3.3 70B, GPT-OSS 120B/20B, Llama 3.1 8B |
 | OpenRouter | 200+ models |
 | Custom | Any OpenAI-compatible endpoint |
 

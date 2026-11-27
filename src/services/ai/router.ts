@@ -14,6 +14,7 @@ import {
 } from './prompt-builder';
 import { enrichFiles } from '../analysis/categorizer';
 import { detectConcernsFromDiffs } from '../analysis/concern-detector';
+import { mergeAIStorybook } from '../analysis/storybook';
 
 const PROVIDERS: Record<LLMProvider, AIProvider> = {
   openai: openaiProvider,
@@ -104,6 +105,8 @@ export async function analyzePR(
     return acc;
   }, [] as typeof aiConcerns);
 
+  const storybook = mergeAIStorybook(aiResult.storybook, finalFiles, context.metadata.title);
+
   return {
     summary: aiResult.summary ?? '',
     purpose: aiResult.purpose ?? '',
@@ -117,6 +120,7 @@ export async function analyzePR(
     riskScore: Math.max(0, Math.min(100, aiResult.riskScore ?? 50)),
     files: finalFiles,
     concerns: allConcerns,
+    storybook,
     prNumber: context.metadata.number,
     headSha: context.metadata.headSha,
     generatedAt: Date.now(),

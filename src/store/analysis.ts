@@ -22,6 +22,7 @@ interface AnalysisStore {
 
   // UI Actions
   setActiveTab: (tab: UIState['activeTab']) => void;
+  setActiveStoryStep: (step: number) => void;
   setSearch: (query: string) => void;
   setFilterCategory: (category: FileCategory | undefined) => void;
   setFilterRisk: (risk: RiskLevel | undefined) => void;
@@ -33,6 +34,7 @@ interface AnalysisStore {
 const DEFAULT_UI: UIState = {
   status: 'idle',
   activeTab: 'summary',
+  activeStoryStep: 0,
   searchQuery: '',
   filterCategory: undefined,
   filterRisk: undefined,
@@ -80,6 +82,9 @@ export const useAnalysisStore = create<AnalysisStore>((set) => ({
 
   setActiveTab: (tab) =>
     set(state => ({ ui: { ...state.ui, activeTab: tab } })),
+
+  setActiveStoryStep: (step) =>
+    set(state => ({ ui: { ...state.ui, activeStoryStep: Math.max(0, step) } })),
 
   setSearch: (query) =>
     set(state => ({ ui: { ...state.ui, searchQuery: query } })),

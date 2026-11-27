@@ -1,5 +1,6 @@
 import type { PRContext, PRFile, LLMSettings } from '@/types';
 import { truncateToTokenBudget } from '@/utils/token-estimator';
+import { buildFallbackStorybook } from '@/services/analysis/storybook';
 
 const SYSTEM_PROMPT = `You are PullLens, an expert code reviewer and software architect. Analyze GitHub Pull Requests and provide structured, actionable insights.
 
@@ -37,6 +38,16 @@ interface PRAnalysisSchema {
     severity: 'low' | 'medium' | 'high' | 'critical';
     reasoning: string;
   }>;
+  storybook?: {
+    narrativeArc: string;
+    steps: Array<{
+      filename: string;
+      role: string;
+      chapterTitle: string;
+      narrative: string;
+      focusHint: string;
+    }>;
+  };
 }
 
 export function buildAnalysisPrompt(context: PRContext, settings: LLMSettings): string {
@@ -74,6 +85,16 @@ export function buildAnalysisPrompt(context: PRContext, settings: LLMSettings): 
     ? reviews.map(r => `  - ${r.author}: ${r.state}`).join('\n')
     : '  - No reviews yet';
 
+  // Suggested topological reading order for Guided Storybook
+  const localStorybook = buildFallbackStorybook(files, metadata.title);
+  const readingOrderHint = localStorybook.steps
+    .slice(0, 40)
+    .map(s => {
+      const deps = s.dependsOn.length > 0 ? ` (depends on: ${s.dependsOn.join(', ')})` : '';
+      return `  ${s.stepNumber}. ${s.filename} [${s.role}]${deps}`;
+    })
+    .join('\n');
+
   const userPrompt = `Analyze this GitHub Pull Request and respond with a JSON object matching the schema below.
 
 ## PR Information
@@ -90,6 +111,9 @@ ${metadata.body || 'No description provided.'}
 
 ## Changed Files (${files.length} total)
 ${fileSummary}
+
+## Suggested Topological Reading Order
+${readingOrderHint}
 
 ## Recent Commits
 ${commitMessages}
@@ -128,7 +152,19 @@ ${diffContent}
       "severity": "high",
       "reasoning": "Detailed reasoning for this concern"
     }
-  ]
+  ],
+  "storybook": {
+    "narrativeArc": "1-2 sentence story explaining how this PR flows from foundation/schema to surface/UI/tests",
+    "steps": [
+      {
+        "filename": "path/to/file.ts",
+        "role": "schema|security|config|contract|core|integration|ui|test|docs",
+        "chapterTitle": "Short punchy chapter title (3-6 words)",
+        "narrative": "1-2 sentences explaining why the reviewer should read this file at this point in the story and how it connects to surrounding files",
+        "focusHint": "Specific thing to verify in this file's diff"
+      }
+    ]
+  }
 }
 \`\`\`
 

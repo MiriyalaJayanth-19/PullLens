@@ -3,13 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Brain, X, RefreshCw, ChevronLeft, ChevronRight,
   Settings, Zap, Shield, Clock, FileCode2, AlertTriangle,
-  CheckCircle2, Wifi, WifiOff, RotateCcw, Scan, Lock
+  CheckCircle2, Wifi, WifiOff, RotateCcw, Scan, Lock, Compass
 } from 'lucide-react';
 import { useAnalysisStore } from '@/store/analysis';
 import { useSettingsStore } from '@/store/settings';
 import { useProgressStore } from '@/store/progress';
 import { Button, Spinner, Badge } from '@/components/ui';
 import { ExecutiveSummary } from '@/components/dashboard/ExecutiveSummary';
+import { StorybookView } from '@/components/storybook/StorybookView';
 import { FileList } from '@/components/files/FileList';
 import { ConcernList } from '@/components/concerns/ConcernList';
 import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
@@ -25,7 +26,7 @@ interface SidePanelProps {
   isDark: boolean;
 }
 
-type Tab = 'summary' | 'files' | 'concerns';
+type Tab = 'summary' | 'story' | 'files' | 'concerns';
 
 export function SidePanel({ prInfo, onClose }: SidePanelProps) {
   const { status, result, error, progressMessage, setStatus, setResult, setError, ui, setActiveTab } = useAnalysisStore();
@@ -93,6 +94,7 @@ export function SidePanel({ prInfo, onClose }: SidePanelProps) {
 
   const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode; count?: number }> = [
     { id: 'summary', label: 'Summary', icon: <Brain size={14} /> },
+    { id: 'story', label: 'Story', icon: <Compass size={14} /> },
     {
       id: 'files',
       label: 'Files',
@@ -288,6 +290,9 @@ export function SidePanel({ prInfo, onClose }: SidePanelProps) {
                           className="h-full"
                         >
                           {ui.activeTab === 'summary' && <ExecutiveSummary result={result} prInfo={prInfo} />}
+                          {ui.activeTab === 'story' && (
+                            <StorybookView result={result} prKey={prInfo.fullKey} />
+                          )}
                           {ui.activeTab === 'files' && (
                             <FileList result={result} prKey={prInfo.fullKey} />
                           )}

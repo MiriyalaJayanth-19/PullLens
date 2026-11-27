@@ -126,6 +126,33 @@ export interface FileExplanation {
   generatedAt: number;
 }
 
+export type StoryRole =
+  | 'schema'
+  | 'security'
+  | 'config'
+  | 'contract'
+  | 'core'
+  | 'integration'
+  | 'ui'
+  | 'test'
+  | 'docs';
+
+export interface StorybookStep {
+  stepNumber: number;
+  filename: string;
+  role: StoryRole;
+  chapterTitle: string;
+  narrative: string;
+  focusHint: string;
+  dependsOn: string[];
+  usedBy: string[];
+}
+
+export interface StorybookPlan {
+  narrativeArc: string;
+  steps: StorybookStep[];
+}
+
 export interface AnalysisResult {
   // Executive Summary
   summary: string;
@@ -146,6 +173,9 @@ export interface AnalysisResult {
 
   // Concerns
   concerns: ReviewConcern[];
+
+  // Guided Reading Storybook
+  storybook?: StorybookPlan;
 
   // Cache metadata
   prNumber: number;
@@ -194,7 +224,8 @@ export type AnalysisStatus =
 export interface UIState {
   status: AnalysisStatus;
   error?: string;
-  activeTab: 'summary' | 'files' | 'concerns';
+  activeTab: 'summary' | 'story' | 'files' | 'concerns';
+  activeStoryStep: number;
   searchQuery: string;
   filterCategory?: FileCategory;
   filterRisk?: RiskLevel;
