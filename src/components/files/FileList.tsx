@@ -1,13 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Search, Filter, X, ChevronDown, ChevronUp,
-  CheckCircle2, Circle, FileCode2, Database, Server,
+  Search, SlidersHorizontal, X, ChevronDown, ChevronUp,
+  CheckCircle2, Circle, FileCode2, Server, Database,
   Layers, Settings2, TestTube2, BookOpen, Shield,
   Package, HelpCircle, Eye, AlertTriangle
 } from 'lucide-react';
 import type { AnalysisResult, PRFile, FileCategory, RiskLevel } from '@/types';
-import { Badge, RiskBadge, Button } from '@/components/ui';
+import { Badge, RiskBadge } from '@/components/ui';
 import { FileExplainer } from './FileExplainer';
 import { useProgressStore } from '@/store/progress';
 import { useAnalysisStore } from '@/store/analysis';
@@ -19,16 +19,16 @@ interface FileListProps {
 }
 
 const CATEGORY_ICONS: Record<FileCategory, React.ReactNode> = {
-  frontend: <FileCode2 size={12} className="text-[#818dfb]" />,
-  backend: <Server size={12} className="text-[#a78bfa]" />,
-  database: <Database size={12} className="text-[#fb7185]" />,
-  infrastructure: <Layers size={12} className="text-[#fb923c]" />,
-  configuration: <Settings2 size={12} className="text-[#facc15]" />,
-  tests: <TestTube2 size={12} className="text-[#34d399]" />,
-  documentation: <BookOpen size={12} className="text-[#94a3b8]" />,
-  security: <Shield size={12} className="text-[#fb7185]" />,
-  dependencies: <Package size={12} className="text-[#a78bfa]" />,
-  unknown: <HelpCircle size={12} className="text-[#94a3b8]" />,
+  frontend: <FileCode2 size={14} className="text-[#4f46e5]" />,
+  backend: <Server size={14} className="text-[#0d5c5a]" />,
+  database: <Database size={14} className="text-[#e11d48]" />,
+  infrastructure: <Layers size={14} className="text-[#ea580c]" />,
+  configuration: <Settings2 size={14} className="text-[#ca8a04]" />,
+  tests: <TestTube2 size={14} className="text-[#059669]" />,
+  documentation: <BookOpen size={14} className="text-[#64748b]" />,
+  security: <Shield size={14} className="text-[#dc2626]" />,
+  dependencies: <Package size={14} className="text-[#b45309]" />,
+  unknown: <HelpCircle size={14} className="text-[#64748b]" />,
 };
 
 const CATEGORY_LABELS: Record<FileCategory, string> = {
@@ -52,19 +52,16 @@ export function FileList({ result, prKey }: FileListProps) {
   const [expandedFile, setExpandedFile] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
-  // Get unique languages
   const languages = useMemo(() => {
     const exts = new Set(result.files.map(f => f.extension).filter(Boolean));
     return Array.from(exts).sort();
   }, [result.files]);
 
-  // Get unique categories present
   const categories = useMemo(() => {
     const cats = new Set(result.files.map(f => f.category));
     return Array.from(cats).sort();
   }, [result.files]);
 
-  // Filter and group files
   const filteredFiles = useMemo(() => {
     let files = result.files;
 
@@ -85,7 +82,6 @@ export function FileList({ result, prKey }: FileListProps) {
     return files;
   }, [result.files, ui, reviewedFiles]);
 
-  // Group by category
   const grouped = useMemo(() => {
     const groups: Record<string, PRFile[]> = {};
     for (const file of filteredFiles) {
@@ -93,7 +89,6 @@ export function FileList({ result, prKey }: FileListProps) {
       if (!groups[key]) groups[key] = [];
       groups[key].push(file);
     }
-    // Sort groups by highest risk file within
     return Object.entries(groups).sort(([, a], [, b]) => {
       const aRisk = Math.min(...a.map(f => RISK_ORDER[f.riskLevel]));
       const bRisk = Math.min(...b.map(f => RISK_ORDER[f.riskLevel]));
@@ -104,56 +99,45 @@ export function FileList({ result, prKey }: FileListProps) {
   const hasFilters = !!(ui.filterCategory || ui.filterRisk || ui.filterLanguage || ui.filterReviewed !== undefined);
 
   return (
-    <div className="flex flex-col h-full bg-[#0b1326]">
+    <div className="flex flex-col h-full bg-[var(--pl-bg)]">
       {/* Search & Filter Bar */}
-      <div className="sticky top-0 z-10 bg-[#0b1326] border-b border-[#31394d] px-3 py-2 space-y-2">
-        {/* Search */}
-        <div className="flex items-center gap-1.5 bg-[#131b2e] border border-[#31394d] rounded px-2.5 py-1.5 focus-within:border-[#6366f1] transition-colors">
-          <Search size={12} className="text-[#94a3b8] shrink-0" />
-          <input
-            type="text"
-            placeholder="Search files..."
-            value={ui.searchQuery}
-            onChange={e => setSearch(e.target.value)}
-            className="flex-1 bg-transparent text-xs text-[#f8fafc] placeholder:text-[#475569] outline-none"
-          />
-          {ui.searchQuery && (
-            <button onClick={() => setSearch('')}>
-              <X size={12} className="text-[#94a3b8] hover:text-[#f8fafc]" />
-            </button>
-          )}
-        </div>
+      <div className="sticky top-0 z-10 bg-[var(--pl-bg)] px-3.5 pt-3 pb-2 space-y-2">
+        <div className="flex items-center gap-2">
+          {/* Search */}
+          <div className="flex-1 flex items-center gap-2 bg-[var(--pl-surface)] border border-[var(--pl-border)] rounded-xl px-3 py-2 focus-within:border-[var(--pl-accent)] transition-colors shadow-xs">
+            <Search size={13} className="text-[var(--pl-text-muted)] shrink-0" />
+            <input
+              type="text"
+              placeholder="Search files..."
+              value={ui.searchQuery}
+              onChange={e => setSearch(e.target.value)}
+              className="flex-1 bg-transparent text-xs text-[var(--pl-text)] placeholder:text-[var(--pl-text-subtle)] outline-none min-w-0"
+            />
+            {ui.searchQuery && (
+              <button onClick={() => setSearch('')} className="cursor-pointer">
+                <X size={12} className="text-[var(--pl-text-muted)] hover:text-[var(--pl-text)]" />
+              </button>
+            )}
+          </div>
 
-        {/* Filter row */}
-        <div className="flex items-center gap-1.5">
+          {/* Filters Toggle */}
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={cn(
-              'flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors font-medium',
+              'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors shadow-xs cursor-pointer shrink-0',
               hasFilters
-                ? 'bg-[#6366f1]/20 text-[#818dfb]'
-                : 'bg-[#131b2e] text-[#94a3b8] hover:bg-[#31394d] hover:text-[#f8fafc]'
+                ? 'bg-[var(--pl-accent-soft)] border-[var(--pl-accent)] text-[var(--pl-accent-soft-text)]'
+                : 'bg-[var(--pl-surface)] border-[var(--pl-border)] text-[var(--pl-text)] hover:bg-[var(--pl-surface-2)]'
             )}
           >
-            <Filter size={11} />
+            <SlidersHorizontal size={12} />
             Filters
-            {hasFilters && <span className="ml-0.5 w-4 h-4 rounded-full bg-[#6366f1] text-white text-[9px] flex items-center justify-center">!</span>}
+            {hasFilters && (
+              <span className="w-4 h-4 rounded-full bg-[var(--pl-accent)] text-white text-[9px] flex items-center justify-center">
+                !
+              </span>
+            )}
           </button>
-
-          {hasFilters && (
-            <button
-              onClick={() => { setFilterCategory(undefined); setFilterRisk(undefined); }}
-              className="text-2xs font-semibold text-[#ef4444] hover:underline"
-            >
-              Clear
-            </button>
-          )}
-
-          <div className="flex-1" />
-
-          <span className="text-2xs font-mono text-[#94a3b8]">
-            {filteredFiles.length} / {result.files.length}
-          </span>
         </div>
 
         {/* Filter dropdowns */}
@@ -165,12 +149,11 @@ export function FileList({ result, prKey }: FileListProps) {
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {/* Category filter */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 <select
                   value={ui.filterCategory ?? ''}
                   onChange={e => setFilterCategory((e.target.value as FileCategory) || undefined)}
-                  className="text-xs bg-[#131b2e] border border-[#31394d] rounded px-2 py-1 text-[#f8fafc] outline-none focus:border-[#6366f1]"
+                  className="text-xs bg-[var(--pl-surface)] border border-[var(--pl-border)] rounded-lg px-2 py-1 text-[var(--pl-text)] outline-none focus:border-[var(--pl-accent)]"
                 >
                   <option value="">All Categories</option>
                   {categories.map(c => (
@@ -178,11 +161,10 @@ export function FileList({ result, prKey }: FileListProps) {
                   ))}
                 </select>
 
-                {/* Risk filter */}
                 <select
                   value={ui.filterRisk ?? ''}
                   onChange={e => setFilterRisk((e.target.value as RiskLevel) || undefined)}
-                  className="text-xs bg-[#131b2e] border border-[#31394d] rounded px-2 py-1 text-[#f8fafc] outline-none focus:border-[#6366f1]"
+                  className="text-xs bg-[var(--pl-surface)] border border-[var(--pl-border)] rounded-lg px-2 py-1 text-[var(--pl-text)] outline-none focus:border-[var(--pl-accent)]"
                 >
                   <option value="">All Risks</option>
                   <option value="critical">Critical</option>
@@ -191,62 +173,84 @@ export function FileList({ result, prKey }: FileListProps) {
                   <option value="low">Low</option>
                 </select>
 
-                {/* Language filter */}
                 <select
                   value={ui.filterLanguage ?? ''}
                   onChange={e => useAnalysisStore.getState().setFilterLanguage(e.target.value || undefined)}
-                  className="text-xs bg-[#131b2e] border border-[#31394d] rounded px-2 py-1 text-[#f8fafc] outline-none focus:border-[#6366f1]"
+                  className="text-xs bg-[var(--pl-surface)] border border-[var(--pl-border)] rounded-lg px-2 py-1 text-[var(--pl-text)] outline-none focus:border-[var(--pl-accent)]"
                 >
                   <option value="">All Languages</option>
                   {languages.map(l => <option key={l} value={l}>{l || 'no ext'}</option>)}
                 </select>
 
-                {/* Reviewed filter */}
                 <button
                   onClick={() => useAnalysisStore.getState().setFilterReviewed(
                     ui.filterReviewed === undefined ? false : ui.filterReviewed === false ? true : undefined
                   )}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-1 rounded text-xs border transition-colors font-medium',
+                    'flex items-center gap-1 px-2 py-1 rounded-lg text-xs border transition-colors font-medium cursor-pointer',
                     ui.filterReviewed === false
-                      ? 'bg-[#eab308]/20 border-[#eab308]/30 text-[#facc15]'
+                      ? 'bg-[#fef3c7] border-[#fde68a] text-[#92400e]'
                       : ui.filterReviewed === true
-                      ? 'bg-[#10b981]/20 border-[#10b981]/30 text-[#34d399]'
-                      : 'bg-[#131b2e] border-[#31394d] text-[#94a3b8]'
+                      ? 'bg-[#d1fae5] border-[#a7f3d0] text-[#065f46]'
+                      : 'bg-[var(--pl-surface)] border-[var(--pl-border)] text-[var(--pl-text-muted)]'
                   )}
                 >
                   <Eye size={11} />
                   {ui.filterReviewed === false ? 'Unreviewed' : ui.filterReviewed === true ? 'Reviewed' : 'Status'}
                 </button>
+
+                {hasFilters && (
+                  <button
+                    onClick={() => {
+                      setFilterCategory(undefined);
+                      setFilterRisk(undefined);
+                      useAnalysisStore.getState().setFilterLanguage(undefined);
+                      useAnalysisStore.getState().setFilterReviewed(undefined);
+                    }}
+                    className="text-[11px] font-semibold text-[#dc2626] hover:underline ml-auto cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* File Groups */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-2">
+      {/* File Groups & Selected File Explanation */}
+      <div className="flex-1 overflow-y-auto px-3.5 pb-6 space-y-2.5">
         {grouped.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 text-center px-4">
-            <Search size={20} className="text-[#475569] mb-2" />
-            <span className="text-xs text-[#94a3b8]">No files match your filters</span>
+            <Search size={20} className="text-[var(--pl-text-subtle)] mb-2" />
+            <span className="text-xs text-[var(--pl-text-muted)]">No files match your filters</span>
           </div>
         ) : (
-          grouped.map(([category, files], groupIdx) => (
-            <FileGroup
-              key={category}
-              category={category as FileCategory}
-              files={files}
-              groupIdx={groupIdx}
-              expandedFile={expandedFile}
-              onToggleExpand={(filename) =>
-                setExpandedFile(expandedFile === filename ? null : filename)
-              }
-              onToggleReviewed={toggleFileReviewed}
-              reviewedFiles={reviewedFiles}
-              prKey={prKey}
-            />
-          ))
+          <>
+            {grouped.map(([category, files], groupIdx) => (
+              <FileGroup
+                key={category}
+                category={category as FileCategory}
+                files={files}
+                groupIdx={groupIdx}
+                expandedFile={expandedFile}
+                onToggleExpand={(filename) =>
+                  setExpandedFile(expandedFile === filename ? null : filename)
+                }
+                onToggleReviewed={(filename) => toggleFileReviewed(prKey, filename)}
+                reviewedFiles={reviewedFiles}
+              />
+            ))}
+
+            {expandedFile && (() => {
+              const selected = result.files.find(f => f.filename === expandedFile);
+              return selected ? (
+                <div className="pt-1">
+                  <FileExplainer file={selected} prKey={prKey} />
+                </div>
+              ) : null;
+            })()}
+          </>
         )}
       </div>
     </div>
@@ -263,36 +267,34 @@ interface FileGroupProps {
   onToggleExpand: (filename: string) => void;
   onToggleReviewed: (filename: string) => void;
   reviewedFiles: Record<string, boolean>;
-  prKey: string;
 }
 
-function FileGroup({ category, files, groupIdx, expandedFile, onToggleExpand, onToggleReviewed, reviewedFiles, prKey }: FileGroupProps) {
+function FileGroup({ category, files, groupIdx, expandedFile, onToggleExpand, onToggleReviewed, reviewedFiles }: FileGroupProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const highRiskCount = files.filter(f => f.riskLevel === 'high' || f.riskLevel === 'critical').length;
+  const containsExpanded = files.some(f => f.filename === expandedFile);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: groupIdx * 0.04 }}
-      className="rounded bg-[#131b2e] border border-[#31394d] overflow-hidden"
+      className={cn(
+        'rounded-xl bg-[var(--pl-surface)] border overflow-hidden shadow-xs transition-colors',
+        containsExpanded ? 'border-[var(--pl-accent)]' : 'border-[var(--pl-border)]'
+      )}
     >
       {/* Group Header */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="w-full flex items-center gap-2 px-3 py-2.5 bg-[#131b2e] hover:bg-[#31394d]/50 transition-colors border-b border-[#31394d]/50"
+        className="w-full flex items-center gap-2 px-3.5 py-2.5 bg-[var(--pl-surface)] hover:bg-[var(--pl-surface-2)]/60 transition-colors border-b border-[var(--pl-border)] cursor-pointer"
       >
         {CATEGORY_ICONS[category]}
-        <span className="text-xs font-semibold text-[#f8fafc] flex-1 text-left tracking-wide">
+        <span className="text-[13px] font-bold text-[var(--pl-text)] flex-1 text-left">
           {CATEGORY_LABELS[category]}
         </span>
-        <span className="text-[10px] font-mono text-[#94a3b8] bg-[#0b1326] px-1.5 py-0.5 rounded border border-[#31394d]">{files.length}</span>
-        {highRiskCount > 0 && (
-          <Badge variant="danger" size="sm">{highRiskCount} risk</Badge>
-        )}
-        <div className="text-[#94a3b8]">
-          {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
-        </div>
+        <span className="text-[11px] font-mono text-[var(--pl-text-muted)]">
+          {files.length} {files.length === 1 ? 'file' : 'files'}
+        </span>
       </button>
 
       {/* Files */}
@@ -314,17 +316,6 @@ function FileGroup({ category, files, groupIdx, expandedFile, onToggleExpand, on
                   onToggleReviewed={() => onToggleReviewed(file.filename)}
                   isLast={idx === files.length - 1}
                 />
-                <AnimatePresence>
-                  {expandedFile === file.filename && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                    >
-                      <FileExplainer file={file} prKey={prKey} />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </div>
             ))}
           </motion.div>
@@ -345,103 +336,90 @@ interface FileCardProps {
   isLast: boolean;
 }
 
-const STATUS_COLORS = {
-  added: 'text-[#10b981]',
-  removed: 'text-[#ef4444]',
-  modified: 'text-[#6366f1]',
-  renamed: 'text-[#f59e0b]',
-  default: 'text-[#94a3b8]',
-};
-
 const RISK_INDICATOR: Record<RiskLevel, string> = {
   low: 'bg-[#10b981]',
-  medium: 'bg-[#f59e0b]',
-  high: 'bg-[#ef4444]',
-  critical: 'bg-[#7f1d1d]',
+  medium: 'bg-[#b45309]',
+  high: 'bg-[#dc2626]',
+  critical: 'bg-[#991b1b]',
+};
+
+const COMPACT_RISK_BADGE: Record<RiskLevel, string> = {
+  low: 'bg-[#d1fae5] text-[#065f46]',
+  medium: 'bg-[#fef3c7] text-[#92400e]',
+  high: 'bg-[#fee2e2] text-[#991b1b]',
+  critical: 'bg-[#991b1b] text-white',
 };
 
 function FileCard({ file, isReviewed, isExpanded, onToggleExpand, onToggleReviewed, isLast }: FileCardProps) {
   const basename = file.filename.split('/').pop() ?? file.filename;
-  const dir = file.filename.includes('/') ? file.filename.slice(0, file.filename.lastIndexOf('/')) : '';
+  const rawDir = file.filename.includes('/') ? file.filename.slice(0, file.filename.lastIndexOf('/')) : '';
+  const dir = rawDir.length > 26 ? `...${rawDir.slice(-24)}` : rawDir;
 
   return (
     <div
       className={cn(
         'transition-colors',
-        !isLast && 'border-b border-[#31394d]/50',
-        isReviewed ? 'bg-[#0b1326]/50' : 'bg-[#131b2e]',
-        isExpanded && 'bg-[#6366f1]/5'
+        !isLast && 'border-b border-[var(--pl-border)]',
+        isReviewed ? 'bg-[var(--pl-surface-2)]/50' : 'bg-[var(--pl-surface)]',
+        isExpanded && 'bg-[var(--pl-accent-soft)]/30'
       )}
     >
-      <div className="flex items-start gap-2 px-3 py-2.5">
+      <div className="flex items-center gap-2 px-3.5 py-2.5">
         {/* Review checkbox */}
         <button
           onClick={(e) => { e.stopPropagation(); onToggleReviewed(); }}
-          className="mt-0.5 shrink-0 transition-colors"
+          className="shrink-0 transition-colors cursor-pointer"
           title={isReviewed ? 'Mark as unreviewed' : 'Mark as reviewed'}
         >
           {isReviewed ? (
-            <CheckCircle2 size={14} className="text-[#10b981]" />
+            <CheckCircle2 size={15} className="text-[var(--pl-accent)]" />
           ) : (
-            <Circle size={14} className="text-[#31394d] hover:text-[#94a3b8]" />
+            <Circle size={15} className="text-[var(--pl-border)] hover:text-[var(--pl-text-muted)]" />
           )}
         </button>
 
         {/* Risk dot */}
-        <div className={cn('w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 shadow-sm', RISK_INDICATOR[file.riskLevel])} />
+        <div className={cn('w-2 h-2 rounded-full shrink-0', RISK_INDICATOR[file.riskLevel])} />
 
         {/* File info */}
         <button
           onClick={onToggleExpand}
-          className="flex-1 min-w-0 text-left"
+          className="flex-1 min-w-0 text-left cursor-pointer"
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className={cn(
-              'text-xs font-semibold truncate tracking-tight',
-              isReviewed
-                ? 'text-[#475569] line-through'
-                : 'text-[#f8fafc]'
-            )}>
-              {basename}
-            </span>
-            {file.status !== 'modified' && (
-              <span className={cn(
-                'text-[9px] font-bold tracking-widest uppercase shrink-0',
-                STATUS_COLORS[file.status as keyof typeof STATUS_COLORS] ?? STATUS_COLORS.default
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className={cn(
+                'text-xs font-mono font-semibold truncate',
+                isReviewed ? 'text-[var(--pl-text-muted)] line-through' : 'text-[var(--pl-text)]'
               )}>
-                {file.status === 'added' ? 'ADD' : file.status === 'removed' ? 'DEL' : file.status}
-              </span>
-            )}
-          </div>
-          {dir && (
-            <div className="text-[10px] text-[#64748b] truncate mt-0.5 font-mono">
-              {dir}/
+                {basename}
+              </div>
+              {dir && (
+                <div className="text-[10px] font-mono text-[var(--pl-text-muted)] truncate">
+                  {dir}/
+                </div>
+              )}
             </div>
-          )}
 
-          {/* Stats & Risk */}
-          <div className="flex items-center gap-2 mt-1.5">
-            <span className="text-[10px] font-mono font-medium text-[#10b981]">+{file.additions}</span>
-            <span className="text-[10px] font-mono font-medium text-[#ef4444]">-{file.deletions}</span>
-            {file.riskLevel !== 'low' && <RiskBadge level={file.riskLevel} />}
+            <div className="flex items-center gap-2 shrink-0">
+              {file.riskLevel !== 'low' && (
+                <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize', COMPACT_RISK_BADGE[file.riskLevel])}>
+                  {file.riskLevel}
+                </span>
+              )}
+              <span className="text-[11px] font-mono text-[var(--pl-text-muted)]">
+                +{file.additions} / -{file.deletions}
+              </span>
+            </div>
           </div>
-        </button>
-
-        {/* Expand indicator */}
-        <button onClick={onToggleExpand} className="shrink-0 mt-1 text-[#475569] hover:text-[#94a3b8]">
-          {isExpanded ? (
-            <ChevronUp size={14} />
-          ) : (
-            <ChevronDown size={14} />
-          )}
         </button>
       </div>
 
       {/* Risk reasons */}
       {file.riskReasons.length > 0 && !isExpanded && (
-        <div className="px-3 pb-3 pl-[calc(14px+8px+8px)] space-y-1">
+        <div className="px-3.5 pb-2.5 pl-10 space-y-1">
           {file.riskReasons.slice(0, 2).map((r, i) => (
-            <div key={i} className="text-[10px] font-medium text-[#f59e0b] flex items-start gap-1.5">
+            <div key={i} className="text-[10px] font-medium text-[#b45309] flex items-start gap-1.5">
               <AlertTriangle size={10} className="mt-[1px] shrink-0" />
               <span className="leading-tight">{r}</span>
             </div>

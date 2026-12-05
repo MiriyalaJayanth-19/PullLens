@@ -238,14 +238,14 @@ function createToggleButton() {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    background: #0d5c5a;
     color: white;
     border: none;
     cursor: pointer;
     display: none;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 4px 16px rgba(13, 92, 90, 0.35);
     transition: transform 0.2s, box-shadow 0.2s;
   `;
   btn.addEventListener('mouseenter', () => {

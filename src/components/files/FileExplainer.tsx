@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Brain, ExternalLink, RefreshCw, ChevronRight, HelpCircle } from 'lucide-react';
+import { Brain, ExternalLink, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import type { PRFile, FileExplanation } from '@/types';
-import { Button, Spinner, Skeleton } from '@/components/ui';
+import { Button, Skeleton, FormattedText } from '@/components/ui';
 import { useSettingsStore } from '@/store/settings';
-import { useAnalysisStore } from '@/store/analysis';
 import { explainFile } from '@/services/ai/router';
 import { collectPRContext } from '@/services/github/api';
 import { getCachedExplanation, setCachedExplanation } from '@/services/cache/idb-cache';
 import { parsePRUrl } from '@/utils/github-url';
-import { cn } from '@/components/ui/utils';
 
 interface FileExplainerProps {
   file: PRFile;
@@ -18,18 +16,18 @@ interface FileExplainerProps {
 
 export function FileExplainer({ file, prKey }: FileExplainerProps) {
   const { settings } = useSettingsStore();
-  const { result } = useAnalysisStore();
   const [explanation, setExplanation] = useState<FileExplanation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [showReview, setShowReview] = useState(true);
+  const [showQuestions, setShowQuestions] = useState(false);
 
   const loadExplanation = async (force = false) => {
     setLoading(true);
     setError(null);
 
     try {
-      // Check cache
       if (!force) {
         const cached = await getCachedExplanation(prKey, file.filename);
         if (cached) {
@@ -40,11 +38,9 @@ export function FileExplainer({ file, prKey }: FileExplainerProps) {
         }
       }
 
-      // Parse PR info from key
       const prInfo = parsePRUrl(`https://github.com/${prKey}`);
       if (!prInfo) throw new Error('Invalid PR key');
 
-      // We need the PR context for the explainer
       const context = await collectPRContext(prInfo.owner, prInfo.repo, prInfo.number, {
         pat: settings.llm.githubPat,
         maxDiffLines: 150,
@@ -61,7 +57,6 @@ export function FileExplainer({ file, prKey }: FileExplainerProps) {
     }
   };
 
-  // Auto-load on mount
   React.useEffect(() => {
     if (!loaded && !loading) {
       loadExplanation();
@@ -69,18 +64,18 @@ export function FileExplainer({ file, prKey }: FileExplainerProps) {
   }, [file.filename]); // eslint-disable-line
 
   return (
-    <div className="bg-[#0b1326] border-t border-[#31394d]/50 px-3 py-3">
+    <div className="space-y-2.5">
       {/* Header */}
-      <div className="flex items-center gap-2 mb-3">
-        <Brain size={13} className="text-[#6366f1] shrink-0" />
-        <span className="text-xs font-semibold text-[#f8fafc] tracking-wide">
+      <div className="flex items-center gap-2">
+        <Brain size={14} className="text-[#4f46e5] shrink-0" />
+        <span className="text-[13px] font-bold text-[var(--pl-text)]">
           AI File Explanation
         </span>
         <div className="flex-1" />
         {loaded && (
           <button
             onClick={() => loadExplanation(true)}
-            className="text-[10px] text-[#64748b] hover:text-[#f8fafc] flex items-center gap-1 transition-colors"
+            className="text-[11px] text-[var(--pl-text-muted)] hover:text-[var(--pl-text)] flex items-center gap-1 transition-colors cursor-pointer"
           >
             <RefreshCw size={10} />
             Refresh
@@ -90,16 +85,16 @@ export function FileExplainer({ file, prKey }: FileExplainerProps) {
           href={file.blobUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[10px] text-[#64748b] hover:text-[#f8fafc] flex items-center gap-1 transition-colors ml-2"
+          className="text-[11px] font-semibold text-[var(--pl-accent)] hover:underline flex items-center gap-1 transition-colors ml-2"
         >
-          <ExternalLink size={10} />
-          View
+          <ExternalLink size={11} />
+          View Diff
         </a>
       </div>
 
       {/* Loading */}
       {loading && (
-        <div className="space-y-2">
+        <div className="rounded-xl bg-[var(--pl-surface)] border border-[var(--pl-border)] p-3.5 space-y-2">
           <Skeleton className="h-3 w-full" />
           <Skeleton className="h-3 w-4/5" />
           <Skeleton className="h-3 w-3/5" />
@@ -108,74 +103,108 @@ export function FileExplainer({ file, prKey }: FileExplainerProps) {
 
       {/* Error */}
       {error && !loading && (
-        <div className="flex flex-col items-center gap-2 py-3">
-          <span className="text-xs text-[#ef4444]">{error}</span>
+        <div className="rounded-xl bg-[var(--pl-surface)] border border-[var(--pl-border)] flex flex-col items-center gap-2 py-4 px-3">
+          <span className="text-xs text-[#dc2626] text-center">{error}</span>
           <Button size="sm" variant="secondary" onClick={() => loadExplanation(true)}>
             Retry
           </Button>
         </div>
       )}
 
-      {/* Content */}
+      {/* Content Card */}
       {explanation && !loading && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="space-y-3"
+          className="rounded-xl bg-[var(--pl-surface)] border border-[var(--pl-border)] p-4 space-y-3.5 shadow-xs"
         >
-          <ExplanationSection title="What Changed" content={explanation.whatChanged} />
-          <ExplanationSection title="Why It Changed" content={explanation.whyItLikelyChanged} />
-          <ExplanationSection title="What to Review" content={explanation.whatToReview} highlight />
-          {explanation.edgeCases && (
-            <ExplanationSection title="Edge Cases" content={explanation.edgeCases} />
-          )}
-          {explanation.reviewQuestions.length > 0 && (
-            <div className="rounded bg-[#f59e0b]/5 border border-[#f59e0b]/20 p-2.5">
-              <div className="flex items-center gap-1.5 mb-2">
-                <HelpCircle size={12} className="text-[#f59e0b]" />
-                <span className="text-[10px] font-bold text-[#f59e0b] uppercase tracking-wider">
-                  Questions to Ask
-                </span>
-              </div>
-              <ul className="space-y-1.5">
-                {explanation.reviewQuestions.map((q, i) => (
-                  <li key={i} className="flex items-start gap-1.5 text-xs text-[#f8fafc] font-medium leading-relaxed">
-                    <ChevronRight size={11} className="text-[#f59e0b] mt-0.5 shrink-0" />
-                    {q}
-                  </li>
-                ))}
-              </ul>
+          <div className="space-y-1">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--pl-text-muted)]">
+              What Changed
             </div>
+            <p className="text-xs text-[var(--pl-text)] leading-relaxed">
+              <FormattedText text={explanation.whatChanged} />
+            </p>
+          </div>
+
+          <div className="h-px bg-[var(--pl-border)]" />
+
+          <div className="space-y-1">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--pl-text-muted)]">
+              Why It Changed
+            </div>
+            <p className="text-xs text-[var(--pl-text)] leading-relaxed">
+              <FormattedText text={explanation.whyItLikelyChanged} />
+            </p>
+          </div>
+
+          <div className="h-px bg-[var(--pl-border)]" />
+
+          {/* What to Review & Edge Cases */}
+          <div>
+            <button
+              onClick={() => setShowReview(!showReview)}
+              className="w-full flex items-center justify-between text-left cursor-pointer"
+            >
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#4f46e5]">
+                What to Review &amp; Edge Cases
+              </span>
+              {showReview ? (
+                <ChevronUp size={13} className="text-[#4f46e5]" />
+              ) : (
+                <ChevronDown size={13} className="text-[#4f46e5]" />
+              )}
+            </button>
+            {showReview && (
+              <ul className="mt-2 space-y-1.5 text-xs text-[var(--pl-text)] leading-relaxed">
+                {explanation.whatToReview && (
+                  <li className="flex items-start gap-2">
+                    <span className="text-[var(--pl-text-muted)] mt-0.5">&bull;</span>
+                    <FormattedText text={explanation.whatToReview} />
+                  </li>
+                )}
+                {explanation.edgeCases && (
+                  <li className="flex items-start gap-2">
+                    <span className="text-[var(--pl-text-muted)] mt-0.5">&bull;</span>
+                    <FormattedText text={explanation.edgeCases} />
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+
+          {explanation.reviewQuestions.length > 0 && (
+            <>
+              <div className="h-px bg-[var(--pl-border)]" />
+              <div>
+                <button
+                  onClick={() => setShowQuestions(!showQuestions)}
+                  className="w-full flex items-center justify-between text-left cursor-pointer"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#b45309]">
+                    Questions to Ask Author ({explanation.reviewQuestions.length})
+                  </span>
+                  {showQuestions ? (
+                    <ChevronUp size={13} className="text-[#b45309]" />
+                  ) : (
+                    <ChevronDown size={13} className="text-[#b45309]" />
+                  )}
+                </button>
+                {showQuestions && (
+                  <ul className="mt-2 space-y-1.5 text-xs text-[var(--pl-text)] leading-relaxed">
+                    {explanation.reviewQuestions.map((q, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-[#b45309] mt-0.5">&bull;</span>
+                        <span>{q}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </>
           )}
         </motion.div>
       )}
-    </div>
-  );
-}
-
-function ExplanationSection({
-  title,
-  content,
-  highlight = false,
-}: {
-  title: string;
-  content: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div className={cn(
-      'rounded p-2.5',
-      highlight
-        ? 'bg-[#6366f1]/10 border border-[#6366f1]/30'
-        : 'bg-[#131b2e] border border-[#31394d]'
-    )}>
-      <div className={cn(
-        'text-[10px] font-bold uppercase tracking-wider mb-1.5',
-        highlight ? 'text-[#818dfb]' : 'text-[#94a3b8]'
-      )}>
-        {title}
-      </div>
-      <p className="text-xs text-[#f8fafc] leading-relaxed font-medium">{content}</p>
     </div>
   );
 }

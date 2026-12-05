@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
-  Circle,
   ExternalLink,
   ArrowRight,
   Eye,
@@ -14,7 +13,7 @@ import {
   Crosshair,
 } from 'lucide-react';
 import type { AnalysisResult, PRFile, StoryRole, StorybookStep } from '@/types';
-import { Badge, Button, RiskBadge } from '@/components/ui';
+import { Button, RiskBadge, FormattedText } from '@/components/ui';
 import { cn } from '@/components/ui/utils';
 import { useAnalysisStore } from '@/store/analysis';
 import { useProgressStore } from '@/store/progress';
@@ -26,16 +25,16 @@ interface StorybookViewProps {
   prKey: string;
 }
 
-const ROLE_BADGE_COLORS: Record<StoryRole, string> = {
-  schema: 'bg-[#fb7185]/15 text-[#fb7185] border-[#fb7185]/30',
-  security: 'bg-[#ef4444]/15 text-[#fca5a5] border-[#ef4444]/30',
-  config: 'bg-[#facc15]/15 text-[#fde047] border-[#facc15]/30',
-  contract: 'bg-[#a78bfa]/15 text-[#c4b5fd] border-[#a78bfa]/30',
-  core: 'bg-[#6366f1]/15 text-[#a5b4fc] border-[#6366f1]/30',
-  integration: 'bg-[#38bdf8]/15 text-[#7dd3fc] border-[#38bdf8]/30',
-  ui: 'bg-[#818dfb]/15 text-[#a5b4fc] border-[#818dfb]/30',
-  test: 'bg-[#10b981]/15 text-[#34d399] border-[#10b981]/30',
-  docs: 'bg-[#94a3b8]/15 text-[#cbd5e1] border-[#94a3b8]/30',
+const COMPACT_ROLE_LABELS: Record<StoryRole, string> = {
+  schema: 'Schema',
+  security: 'Security',
+  config: 'Config',
+  contract: 'Contract',
+  core: 'Core Logic',
+  integration: 'Wiring',
+  ui: 'UI',
+  test: 'Tests',
+  docs: 'Docs',
 };
 
 export function StorybookView({ result, prKey }: StorybookViewProps) {
@@ -96,7 +95,6 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
       await toggleFileReviewed(prKey, activeStep.filename);
     }
 
-    // Advance to next unreviewed step, or simply next step
     const nextUnreviewed = storybook.steps.findIndex(
       (s, idx) => idx > safeIndex && !(reviewedFiles[s.filename] ?? false)
     );
@@ -109,8 +107,8 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
 
   if (totalSteps === 0 || !activeStep) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-center text-[#94a3b8]">
-        <Compass size={28} className="mb-2 text-[#6366f1]/60" />
+      <div className="flex flex-col items-center justify-center p-8 text-center text-[var(--pl-text-muted)]">
+        <Compass size={28} className="mb-2 text-[var(--pl-accent)] opacity-70" />
         <p className="text-xs font-medium">No files available for a guided walkthrough.</p>
       </div>
     );
@@ -120,14 +118,14 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
   const reviewedInStory = storybook.steps.filter(s => reviewedFiles[s.filename]).length;
 
   return (
-    <div className="p-3 space-y-3 bg-[#0b1326]">
-      {/* Narrative Arc Header */}
-      <div className="rounded-lg bg-[#131b2e] border border-[#31394d] p-3 space-y-2">
+    <div className="p-3.5 space-y-3 bg-[var(--pl-bg)]">
+      {/* Reading Order Narrative Header */}
+      <div className="rounded-xl bg-[var(--pl-surface)] border border-[var(--pl-border)] p-3.5 space-y-2 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Compass size={14} className="text-[#6366f1]" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#f8fafc]">
-              Guided Reading Order
+            <GitBranch size={13} className="text-[var(--pl-accent)]" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--pl-text)]">
+              Reading Order
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -135,33 +133,33 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
               onClick={() => setAutoJump(!autoJump)}
               title="Automatically scroll GitHub diff when stepping through the story"
               className={cn(
-                'text-[10px] font-semibold px-2 py-0.5 rounded border transition-colors flex items-center gap-1',
+                'text-[10px] font-semibold px-2.5 py-0.5 rounded-full border transition-colors flex items-center gap-1 cursor-pointer',
                 autoJump
-                  ? 'bg-[#6366f1]/15 text-[#a5b4fc] border-[#6366f1]/40'
-                  : 'bg-[#0b1326] text-[#94a3b8] border-[#31394d]'
+                  ? 'bg-[var(--pl-accent-soft)] text-[var(--pl-accent-soft-text)] border-[var(--pl-accent-soft-border)]'
+                  : 'bg-[var(--pl-surface-2)] text-[var(--pl-text-muted)] border-[var(--pl-border)]'
               )}
             >
               <Crosshair size={10} />
               Auto-jump
             </button>
-            <Badge variant="muted" size="sm">
-              {reviewedInStory}/{totalSteps} read
-            </Badge>
+            <span className="text-[11px] font-mono font-semibold text-[var(--pl-text-muted)]">
+              {reviewedInStory} / {totalSteps}
+            </span>
           </div>
         </div>
 
-        <p className="text-xs text-[#cbd5e1] leading-relaxed">
+        <p className="text-xs text-[var(--pl-text)] leading-relaxed">
           {storybook.narrativeArc}
         </p>
 
         {!onFilesTab && (
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#31394d]/60">
-            <span className="text-[10px] text-[#94a3b8]">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--pl-border)]">
+            <span className="text-[10px] text-[var(--pl-text-muted)]">
               Open the Files tab to jump directly to diffs.
             </span>
             <button
               onClick={openPRFilesTab}
-              className="text-[10px] font-bold text-[#818dfb] hover:text-[#a5b4fc] flex items-center gap-1 shrink-0"
+              className="text-[10px] font-bold text-[var(--pl-accent)] hover:underline flex items-center gap-1 shrink-0 cursor-pointer"
             >
               Open Files tab
               <ExternalLink size={10} />
@@ -176,20 +174,15 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.15 }}
-        className="rounded-lg bg-[#131b2e] border border-[#6366f1]/50 p-3 space-y-2.5 shadow-sm"
+        className="rounded-xl bg-[var(--pl-surface)] border-2 border-[var(--pl-accent)] p-3.5 space-y-3 shadow-sm"
       >
         {/* Step Meta Row */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5">
-            <span className="px-1.5 py-0.5 rounded bg-[#6366f1] text-white text-[10px] font-bold">
-              Step {safeIndex + 1}/{totalSteps}
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--pl-accent)] text-white text-[10px] font-bold">
+              Step {safeIndex + 1} / {totalSteps}
             </span>
-            <span
-              className={cn(
-                'px-1.5 py-0.5 rounded border text-[10px] font-semibold',
-                ROLE_BADGE_COLORS[activeStep.role]
-              )}
-            >
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--pl-surface-2)] border border-[var(--pl-border)] text-[var(--pl-text-muted)] text-[10px] font-semibold">
               {ROLE_LABELS[activeStep.role]}
             </span>
           </div>
@@ -198,27 +191,26 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
 
         {/* Chapter Title & File Path */}
         <div>
-          <h3 className="text-sm font-bold text-[#f8fafc] leading-snug">
+          <h3 className="text-[15px] font-bold text-[var(--pl-text)] leading-snug">
             {activeStep.chapterTitle}
           </h3>
           <div className="flex items-center justify-between gap-2 mt-1">
-            <code className="text-[11px] font-mono text-[#94a3b8] truncate" title={activeStep.filename}>
+            <code className="text-[11px] font-mono text-[var(--pl-text-muted)] truncate" title={activeStep.filename}>
               {activeStep.filename}
             </code>
             <div className="flex items-center gap-2 shrink-0">
               {activeFile && (
-                <span className="text-[10px] font-mono">
-                  <span className="text-[#10b981]">+{activeFile.additions}</span>
-                  <span className="text-[#475569] mx-0.5">/</span>
-                  <span className="text-[#ef4444]">-{activeFile.deletions}</span>
+                <span className="text-[11px] font-mono font-semibold">
+                  <span className="text-[#059669]">+{activeFile.additions}</span>
+                  <span className="text-[#dc2626] ml-1">-{activeFile.deletions}</span>
                 </span>
               )}
               <button
                 onClick={() => triggerJump(activeStep.filename)}
-                className="text-[10px] font-bold text-[#818dfb] hover:text-[#f8fafc] flex items-center gap-1 bg-[#0b1326] px-1.5 py-0.5 rounded border border-[#31394d]"
+                className="text-[11px] font-semibold text-[var(--pl-accent)] hover:opacity-80 flex items-center gap-1 cursor-pointer"
                 title="Scroll GitHub diff to this file"
               >
-                <Eye size={10} />
+                <Eye size={11} />
                 Jump
               </button>
             </div>
@@ -226,31 +218,31 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
         </div>
 
         {jumpNotice && (
-          <div className="text-[10px] text-[#fcd34d] bg-[#f59e0b]/10 border border-[#f59e0b]/30 rounded px-2 py-1">
+          <div className="text-[10px] text-[#92400e] bg-[#fef3c7] border border-[#fde68a] rounded-lg px-2.5 py-1.5">
             {jumpNotice}
           </div>
         )}
 
         {/* Narrative */}
-        <p className="text-xs text-[#e2e8f0] leading-relaxed">
-          {activeStep.narrative}
+        <p className="text-xs text-[var(--pl-text)] leading-relaxed">
+          <FormattedText text={activeStep.narrative} />
         </p>
 
         {/* Focus Hint */}
-        <div className="rounded bg-[#0b1326] border border-[#31394d] p-2 flex items-start gap-2">
-          <Sparkles size={12} className="text-[#6366f1] shrink-0 mt-0.5" />
-          <div className="text-[11px] text-[#cbd5e1] leading-snug">
-            <span className="font-bold text-[#f8fafc]">What to verify: </span>
-            {activeStep.focusHint}
+        <div className="rounded-xl bg-[var(--pl-bg)] border border-[var(--pl-border)] p-2.5 flex items-start gap-2">
+          <Sparkles size={13} className="text-[#6366f1] shrink-0 mt-0.5" />
+          <div className="text-[11px] text-[var(--pl-text)] leading-snug">
+            <span className="font-bold text-[#6366f1]">What to verify: </span>
+            <FormattedText text={activeStep.focusHint} />
           </div>
         </div>
 
         {/* Dependency Connections */}
         {(activeStep.dependsOn.length > 0 || activeStep.usedBy.length > 0) && (
-          <div className="space-y-1.5 pt-1 border-t border-[#31394d]/60">
+          <div className="space-y-1.5 pt-1 border-t border-[var(--pl-border)]">
             {activeStep.dependsOn.length > 0 && (
               <div className="flex items-center gap-1 flex-wrap">
-                <span className="text-[10px] font-semibold text-[#94a3b8] flex items-center gap-1 mr-1">
+                <span className="text-[10px] font-semibold text-[var(--pl-text-muted)] flex items-center gap-1 mr-1">
                   <GitBranch size={10} />
                   Reads from:
                 </span>
@@ -260,7 +252,7 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
                     <button
                       key={dep}
                       onClick={() => targetIdx !== undefined && selectStep(targetIdx)}
-                      className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#0b1326] hover:bg-[#31394d] text-[#a5b4fc] border border-[#31394d] transition-colors"
+                      className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[var(--pl-surface-2)] hover:border-[var(--pl-accent)] text-[var(--pl-text)] border border-[var(--pl-border)] transition-colors cursor-pointer"
                       title={dep}
                     >
                       {dep.split('/').pop()}
@@ -271,7 +263,7 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
             )}
             {activeStep.usedBy.length > 0 && (
               <div className="flex items-center gap-1 flex-wrap">
-                <span className="text-[10px] font-semibold text-[#94a3b8] flex items-center gap-1 mr-1">
+                <span className="text-[10px] font-semibold text-[var(--pl-text-muted)] flex items-center gap-1 mr-1">
                   <ArrowRight size={10} />
                   Used by:
                 </span>
@@ -281,7 +273,7 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
                     <button
                       key={consumer}
                       onClick={() => targetIdx !== undefined && selectStep(targetIdx)}
-                      className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#0b1326] hover:bg-[#31394d] text-[#34d399] border border-[#31394d] transition-colors"
+                      className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[var(--pl-accent-soft)] text-[var(--pl-accent-soft-text)] border border-[var(--pl-accent-soft-border)] transition-colors cursor-pointer"
                       title={consumer}
                     >
                       {consumer.split('/').pop()}
@@ -294,7 +286,7 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
         )}
 
         {/* Stepper Controls */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#31394d]">
+        <div className="flex items-center justify-between gap-2 pt-1">
           <Button
             variant="secondary"
             size="sm"
@@ -334,12 +326,12 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
       </motion.div>
 
       {/* Story Timeline */}
-      <div className="space-y-1.5">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#94a3b8] px-1">
+      <div className="space-y-2 pt-1">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--pl-text-muted)] px-0.5">
           All Chapters ({totalSteps})
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {storybook.steps.map((step, idx) => {
             const isActive = idx === safeIndex;
             const isRead = reviewedFiles[step.filename] ?? false;
@@ -350,52 +342,55 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
                 key={step.filename}
                 onClick={() => selectStep(idx)}
                 className={cn(
-                  'w-full text-left rounded-md px-2.5 py-2 border transition-all flex items-start gap-2.5',
+                  'w-full text-left rounded-xl px-3 py-2.5 border transition-all flex items-center gap-2.5 cursor-pointer',
                   isActive
-                    ? 'bg-[#131b2e] border-[#6366f1] shadow-sm'
-                    : 'bg-[#0b1326] border-[#31394d]/70 hover:bg-[#131b2e]/70 hover:border-[#31394d]'
+                    ? 'bg-[var(--pl-surface)] border-[var(--pl-accent)] shadow-xs'
+                    : 'bg-[var(--pl-surface)] border-[var(--pl-border)] hover:border-[var(--pl-text-subtle)]'
                 )}
               >
-                <div className="mt-0.5 shrink-0">
+                <div className="shrink-0">
                   {isRead ? (
-                    <CheckCircle2 size={14} className="text-[#10b981]" />
+                    <CheckCircle2 size={20} className="text-[var(--pl-accent)]" />
                   ) : (
-                    <Circle
-                      size={14}
-                      className={isActive ? 'text-[#6366f1]' : 'text-[#475569]'}
-                    />
+                    <span
+                      className={cn(
+                        'w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center',
+                        isActive
+                          ? 'bg-[var(--pl-accent)] text-white'
+                          : 'border border-[var(--pl-border)] text-[var(--pl-text-muted)] bg-[var(--pl-bg)]'
+                      )}
+                    >
+                      {idx + 1}
+                    </span>
                   )}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold truncate leading-snug">
                     <span
-                      className={cn(
-                        'text-xs font-semibold truncate',
-                        isRead ? 'text-[#94a3b8] line-through decoration-[#475569]' : 'text-[#f8fafc]'
-                      )}
+                      className={
+                        isRead
+                          ? 'text-[var(--pl-text-muted)] line-through'
+                          : 'text-[var(--pl-text)]'
+                      }
                     >
-                      {idx + 1}. {step.chapterTitle}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-[9px] font-semibold px-1.5 py-0.2 rounded border shrink-0',
-                        ROLE_BADGE_COLORS[step.role]
-                      )}
-                    >
-                      {ROLE_LABELS[step.role]}
+                      {step.chapterTitle}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 mt-0.5">
-                    <span className="text-[10px] font-mono text-[#64748b] truncate">
-                      {step.filename}
-                    </span>
-                    {file && (
-                      <span className="text-[10px] font-mono text-[#64748b] shrink-0">
-                        +{file.additions}/-{file.deletions}
-                      </span>
-                    )}
+                  <div className="text-[11px] font-mono text-[var(--pl-text-muted)] truncate mt-0.5">
+                    {step.filename}
                   </div>
+                </div>
+
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--pl-surface-2)] border border-[var(--pl-border)] text-[var(--pl-text-muted)]">
+                    {COMPACT_ROLE_LABELS[step.role]}
+                  </span>
+                  {file && (
+                    <span className="text-[10px] font-mono text-[var(--pl-text-muted)]">
+                      +{file.additions} / -{file.deletions}
+                    </span>
+                  )}
                 </div>
               </button>
             );
@@ -405,4 +400,3 @@ export function StorybookView({ result, prKey }: StorybookViewProps) {
     </div>
   );
 }
-

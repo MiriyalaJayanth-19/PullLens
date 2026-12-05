@@ -20,7 +20,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   panelWidth: 420,
   autoAnalyze: true,
   showReviewProgress: true,
-  theme: 'auto',
+  theme: 'light',
 };
 
 // Chrome Storage adapter for Zustand persist
