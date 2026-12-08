@@ -1,98 +1,51 @@
 # PullLens — GitHub Review Intelligence
 
-A production-ready Chrome Extension (Manifest V3) that injects an AI-powered code review assistant into GitHub Pull Request pages.
+A **100% private Chrome Extension (Manifest V3)** that injects an AI-powered code review cockpit directly into GitHub Pull Request pages (`https://github.com/*/pull/*`) using your own API key (BYOK).
 
-## Features
+## Core Features
 
-- 🤖 **AI-Powered Analysis** — Executive summary, risk scores, complexity assessment
-- 🔒 **100% Private (BYOK)** — Your code never leaves your browser; AI calls go directly to your provider
-- 📁 **Smart File Categorization** — Files grouped by Frontend, Backend, Database, Security, etc.
-- ⚠️ **Risk Detection** — Identifies auth, payment, migration, infrastructure, and secret files
-- 🔍 **Concern Scanning** — Detects SQL injection, empty catch blocks, N+1 queries, and more
-- 💬 **Per-File AI Explanation** — Click any file for a detailed AI breakdown
-- ✅ **Review Progress Tracking** — Persistent per-file review state (better than GitHub's "Viewed")
-- 💾 **Intelligent Caching** — Re-visit PRs without re-calling AI
-- 🎨 **Theme-Aware** — Matches GitHub's light/dark theme automatically
-- ↔️ **Draggable Panel** — Resizable side panel with smooth animations
+- **Summary Tab** — PR progress bar, **Overall Risk** (`0–100`), **Complexity** (`1–10`), estimated review time, **Purpose**, **Business Impact**, and **Potential Risks**.
+- **Guided Reading Storybook (`Story` Tab)** — Replaces GitHub's alphabetical file list with a dependency-ordered walkthrough (`Schema → Security → Config → Contract → Core → API → UI → Tests → Docs`), **Narrative Arc**, *What to verify* hints, clickable `Reads from` / `Used by` pills, and **Auto-jump** DOM scrolling + diff highlighting.
+- **Files & AI Explainer (`Files` Tab)** — Categorizes files (`Security`, `Database`, `Infrastructure`, `Dependencies`, `Config`, `Backend`, `Frontend`, `Tests`, `Docs`), supports multi-filter search, and generates cached per-file breakdowns (**What Changed**, **Why It Changed**, **What to Review & Edge Cases**, **Questions to Ask Author**).
+- **Risks Tab** — Merges instant regex diff scanning (SQL injection, hardcoded secrets, XSS, N+1 queries, empty `catch` blocks, null dereferences, missing validation/tests, race conditions) with AI-detected concerns and confidence scores.
+- **UI & Setup** — Resizable right-docked side panel (`320px–700px`), light/dark theme toggle, persistent per-file review progress, and a 4-step onboarding wizard.
+
+## How It Works
+
+- **Content Script** (`src/content/index.tsx`) — Observes GitHub SPA/Turbo navigation and mounts `<SidePanel />` on PR pages.
+- **Data Collection** (`src/services/github/api.ts`) — Fetches PR metadata, paginated files/diffs, commits, and reviews from `api.github.com` (with optional PAT for private repos).
+- **Local Pre-Analysis** (`src/services/analysis/`) — Runs file categorization (`categorizer.ts`), regex concern detection (`concern-detector.ts`), and intra-PR import graph + topological sorting (`storybook.ts`).
+- **AI Router** (`src/services/ai/router.ts`) — Sends token-budgeted prompts directly from your browser to your provider and merges AI output with local dependency edges and concerns.
+- **Caching & State** (`src/services/cache/idb-cache.ts`, `src/store/`) — Caches PR analyses (configurable `1h–72h`), file explanations (`7d`), and review progress in IndexedDB; persists settings and keys in `chrome.storage.local`.
+- **Service Worker** (`src/background/index.ts`) — Updates the extension toolbar badge state across PR tabs.
 
 ## Supported AI Providers
 
-| Provider | Models |
-|---|---|
-| OpenAI | GPT-4o, GPT-4o mini, o3-mini |
-| Anthropic | Claude 3.5 Sonnet, Haiku, Opus |
-| Google Gemini | Gemini 1.5 Pro, Flash, 2.0 Flash |
-| Groq | Llama 3.3 70B, GPT-OSS 120B/20B, Llama 3.1 8B |
-| OpenRouter | 200+ models |
-| Custom | Any OpenAI-compatible endpoint |
+- **OpenAI** — `gpt-4o`, `gpt-4o-mini`, `gpt-4-turbo`, `o3-mini`, `gpt-3.5-turbo`
+- **Anthropic Claude** — `claude-3-5-sonnet-20241022`, `claude-3-5-haiku-20241022`, `claude-3-opus-20240229`, `claude-3-sonnet-20240229`
+- **Google Gemini** — `gemini-1.5-pro`, `gemini-1.5-flash`, `gemini-2.0-flash`, `gemini-1.0-pro`
+- **Groq** — `llama-3.3-70b-versatile`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `llama-3.1-8b-instant` *(with fallback mapping for deprecated models)*
+- **OpenRouter** — `anthropic/claude-3.5-sonnet`, `openai/gpt-4o`, `google/gemini-pro-1.5`, `meta-llama/llama-3.1-70b-instruct`, `deepseek/deepseek-r1`
+- **Custom** — Any OpenAI-compatible endpoint (Ollama, LM Studio, vLLM)
 
-## Development Setup
+## Project Structure
 
-### Prerequisites
-- Node.js 18+
-- Chrome/Chromium browser
+- `manifest.json` — MV3 manifest (`storage`, `activeTab`, `scripting`, `tabs`, GitHub & provider host permissions)
+- `src/background/` — MV3 service worker
+- `src/content/` — Content script, `PanelRoot`, CSS theme tokens & layer-scoped reset (`content.css`)
+- `src/popup/` — Toolbar popup status view
+- `src/components/` — `onboarding/`, `layout/`, `dashboard/`, `storybook/`, `files/`, `concerns/`, `ui/`
+- `src/services/` — `github/`, `analysis/`, `ai/` (router, prompt builder, providers), `cache/`
+- `src/store/` — Zustand stores (`analysis.ts`, `progress.ts`, `settings.ts`)
+- `src/utils/` — URL parser, GitHub DOM diff navigator, theme detector, token estimator
+- `scripts/patch-build.mjs` — Strips stray `pull;` emitted by `@crxjs/vite-plugin` beta after `vite build`
 
-### Install & Build
+## Quick Start
 
-```bash
-npm install
-npm run build
-```
-
-### Development (with hot reload)
-
-```bash
-npm run dev
-```
-
-### Load in Chrome
-
-1. Open `chrome://extensions`
-2. Enable **Developer mode**
-3. Click **Load unpacked**
-4. Select the `dist/` folder
-
-## Architecture
-
-```
-src/
-├── background/     # MV3 Service Worker
-├── content/        # Content script + panel injection
-├── popup/          # Extension popup
-├── components/     # React UI components
-│   ├── onboarding/ # 4-step setup wizard
-│   ├── dashboard/  # Executive summary, scores
-│   ├── files/      # File list, filters, explainer
-│   ├── concerns/   # Review concerns panel
-│   ├── layout/     # Side panel shell
-│   └── ui/         # Design system primitives
-├── services/
-│   ├── github/     # GitHub REST API
-│   ├── ai/         # LLM provider adapters
-│   ├── analysis/   # Local categorization & risk detection
-│   └── cache/      # IndexedDB caching
-├── store/          # Zustand state stores
-├── utils/          # URL parsing, token estimation, theme
-└── types/          # TypeScript type definitions
-```
-
-## Privacy Model
-
-- API keys stored in `chrome.storage.local` (local device only)
-- All AI calls made directly from browser to provider API
-- GitHub data fetched using existing browser session (no extra tokens needed for public repos)
-- Analyses cached in IndexedDB (local device only)
-- Zero telemetry, zero developer-owned servers in the data path
-
-## Tech Stack
-
-- **Build**: Vite + CRXJS plugin (MV3 hot reload)
-- **UI**: React 18 + TypeScript
-- **Styling**: Tailwind CSS v3
-- **State**: Zustand (persisted to chrome.storage.local)
-- **Cache**: IndexedDB via `idb`
-- **Animations**: Framer Motion
-- **Icons**: Lucide React
+- **Prerequisites** — Node.js 18+ and Chrome/Chromium
+- **Install & Build** — Run `npm install` then `npm run build` (or `npm run dev` for watch mode)
+- **Load in Chrome** — Open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `dist/`
+- **Tech Stack** — React 18, TypeScript, Vite 5 + CRXJS, Tailwind CSS v3, Framer Motion, Zustand, IndexedDB (`idb`)
 
 ## License
 
